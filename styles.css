@@ -974,7 +974,9 @@ body.light-mode .noise {
 }
 
 body.light-mode .cursor-glow {
-  opacity: 0;
+  opacity: 1;
+  background: radial-gradient(circle, rgba(47, 109, 120, 0.12), rgba(125, 83, 103, 0.045) 38%, transparent 64%);
+  mix-blend-mode: multiply;
 }
 
 body.light-mode .retro-horizon,
