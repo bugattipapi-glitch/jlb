@@ -12,17 +12,18 @@
   <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body class="light-mode">
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="noise" aria-hidden="true"></div>
   <div class="cursor-glow" aria-hidden="true"></div>
+  <div class="strobe-overlay" aria-hidden="true"></div>
 
   <header class="site-header" data-animate>
     <a class="brand" href="#top" aria-label="Jason Benson home">
       <span class="brand-mark">JB</span>
       <span class="brand-copy">
         <strong>Jason Benson</strong>
-        <small>CS Leadership OS</small>
+        <small><span class="day-label">Customer Success Leadership</span><span class="night-label">CS Leadership OS</span></small>
       </span>
     </a>
     <nav class="nav-links" aria-label="Primary navigation">
@@ -31,7 +32,7 @@
       <a href="#experience">Experience</a>
       <a href="#contact">Contact</a>
     </nav>
-    <button class="theme-toggle" type="button" aria-pressed="false">Neon Mode</button>
+    <button class="theme-toggle" type="button" aria-pressed="false">Night Mode</button>
   </header>
 
   <main id="main">
@@ -70,7 +71,7 @@
             </picture>
             <div class="profile-chip">
               <strong>Mission</strong>
-              <span>Help AI-native SaaS teams keep and grow strategic customers.</span>
+              <span>Help SaaS teams keep, grow, and deepen strategic customer relationships.</span>
             </div>
           </div>
         </aside>
@@ -224,10 +225,10 @@
 
     <section id="contact" class="contact section-shell" data-animate>
       <div class="contact-card">
-        <p class="eyebrow">Transmission Open</p>
-        <h2>Looking for AI-native CS leadership, strategic customer growth, or an escalation partner?</h2>
+        <p class="eyebrow contact-kicker"><span class="day-label">Contact</span><span class="night-label">Transmission Open</span></p>
+        <h2>Looking for strategic customer growth, CS leadership, or an escalation partner?</h2>
         <p>
-          I’m especially interested in AI-driven SaaS teams where customer success is becoming more data-rich, more automated, and more strategic — without losing the human judgment that great customers still need.
+          I’m especially interested in high-growth and AI-driven SaaS teams where customer success is becoming more data-rich, more automated, and more strategic — without losing the human judgment that great customers still need.
         </p>
         <div class="contact-actions">
           <a class="button primary" href="mailto:jason.benson@live.com">Email Jason</a>
@@ -238,9 +239,32 @@
     </section>
   </main>
 
+
+    <section class="invaders-section section-shell" data-animate aria-label="Night mode mini arcade">
+      <div class="arcade-card">
+        <div class="terminal-topline">
+          <span>ARCADE_MODE.EXE</span>
+          <span>SPACE TO FIRE · ← → TO MOVE</span>
+        </div>
+        <div class="arcade-wrap">
+          <canvas id="invaders-canvas" width="900" height="420" aria-label="Space invaders mini game"></canvas>
+          <div class="arcade-hud" aria-live="polite">
+            <span>Score: <strong id="arcade-score">0</strong></span>
+            <span>Wave: <strong id="arcade-wave">1</strong></span>
+            <span>Status: <strong id="arcade-status">Ready</strong></span>
+          </div>
+          <div class="arcade-controls" aria-label="Touch arcade controls">
+            <button type="button" data-arcade="left">◀</button>
+            <button type="button" data-arcade="fire">Fire</button>
+            <button type="button" data-arcade="right">▶</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
   <footer class="site-footer">
     <span>© <span id="year"></span> Jason Benson</span>
-    <span>Designed as a retro-future resume site · Built for Vercel</span>
+    <span><span class="day-label">Designed as a modern customer success resume site</span><span class="night-label">Designed as a retro-future resume site · Built for Vercel</span></span>
   </footer>
 
   <script src="script.js"></script>

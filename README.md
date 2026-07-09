@@ -1,12 +1,12 @@
-# Jason Benson Retro-Wave Resume Site
+# Jason Benson Customer Success Resume Site
 
-A static, Vercel-ready personal resume / marketing site. No build step is required.
+A static, Vercel-ready personal resume / marketing site. It defaults to a muted day-mode design and includes a retro-wave night mode with extra interactive details. No build step is required.
 
 ## Files
 
 - `index.html` — page structure and content
-- `styles.css` — retro-wave visual design and responsive layout
-- `script.js` — interactivity, typewriter text, tabs, counters, and theme toggle
+- `styles.css` — day/night visual design, responsive layout, timeline fixes, and arcade styling
+- `script.js` — interactivity, typewriter text, tabs, counters, theme toggle, strobe transition, and night-mode arcade
 - `assets/` — headshot, favicon, and resume download files
 - `vercel.json` — small Vercel configuration for clean URLs
 
