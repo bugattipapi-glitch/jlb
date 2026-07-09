@@ -34,10 +34,25 @@ document.addEventListener('pointermove', (event) => {
 });
 
 const themeToggle = document.querySelector('.theme-toggle');
+function syncThemeButton() {
+  const isDay = document.body.classList.contains('light-mode');
+  if (!themeToggle) return;
+  themeToggle.setAttribute('aria-pressed', String(!isDay));
+  themeToggle.textContent = isDay ? 'Night Mode' : 'Day Mode';
+}
+
+syncThemeButton();
+
 themeToggle?.addEventListener('click', () => {
-  const isLight = document.body.classList.toggle('light-mode');
-  themeToggle.setAttribute('aria-pressed', String(isLight));
-  themeToggle.textContent = isLight ? 'Day Mode' : 'Neon Mode';
+  const wasDay = document.body.classList.contains('light-mode');
+  document.body.classList.toggle('light-mode');
+  const isNight = !document.body.classList.contains('light-mode');
+  syncThemeButton();
+  if (wasDay && isNight) {
+    document.body.classList.add('night-strobe');
+    window.setTimeout(() => document.body.classList.remove('night-strobe'), 1200);
+    startInvaders();
+  }
 });
 
 const observer = new IntersectionObserver((entries) => {
@@ -187,3 +202,222 @@ consoleButtons.forEach((button) => {
 
 const year = document.querySelector('#year');
 if (year) year.textContent = new Date().getFullYear();
+
+
+// Night-mode mini arcade: tiny Space-Invaders-inspired resume easter egg.
+const arcade = {
+  canvas: document.querySelector('#invaders-canvas'),
+  ctx: null,
+  running: false,
+  keys: new Set(),
+  score: 0,
+  wave: 1,
+  status: 'Ready',
+  player: { x: 450, y: 370, w: 46, h: 18, speed: 7 },
+  bullets: [],
+  invaders: [],
+  invaderDir: 1,
+  lastShot: 0
+};
+
+const scoreEl = document.querySelector('#arcade-score');
+const waveEl = document.querySelector('#arcade-wave');
+const statusEl = document.querySelector('#arcade-status');
+
+function updateArcadeHud() {
+  if (scoreEl) scoreEl.textContent = arcade.score;
+  if (waveEl) waveEl.textContent = arcade.wave;
+  if (statusEl) statusEl.textContent = arcade.status;
+}
+
+function resetInvaders() {
+  arcade.invaders = [];
+  const rows = Math.min(4, 2 + arcade.wave);
+  const cols = 10;
+  const startX = 110;
+  const startY = 60;
+  for (let row = 0; row < rows; row += 1) {
+    for (let col = 0; col < cols; col += 1) {
+      arcade.invaders.push({
+        x: startX + col * 66,
+        y: startY + row * 42,
+        w: 34,
+        h: 22,
+        alive: true,
+        phase: (row + col) % 2
+      });
+    }
+  }
+  arcade.invaderDir = 1;
+}
+
+function startInvaders() {
+  if (!arcade.canvas || arcade.running) return;
+  arcade.ctx = arcade.canvas.getContext('2d');
+  arcade.running = true;
+  arcade.status = 'Defend the NRR';
+  if (!arcade.invaders.length) resetInvaders();
+  updateArcadeHud();
+  requestAnimationFrame(arcadeLoop);
+}
+
+function fireBullet() {
+  const now = performance.now();
+  if (now - arcade.lastShot < 240) return;
+  arcade.lastShot = now;
+  arcade.bullets.push({
+    x: arcade.player.x + arcade.player.w / 2 - 2,
+    y: arcade.player.y - 12,
+    w: 4,
+    h: 12,
+    speed: 9
+  });
+}
+
+function arcadeLoop() {
+  if (!arcade.running || !arcade.ctx || !arcade.canvas) return;
+  const ctx = arcade.ctx;
+  const w = arcade.canvas.width;
+  const h = arcade.canvas.height;
+
+  ctx.clearRect(0, 0, w, h);
+  drawStars(ctx, w, h);
+
+  if (!document.body.classList.contains('light-mode')) {
+    if (arcade.keys.has('ArrowLeft') || arcade.keys.has('a')) arcade.player.x -= arcade.player.speed;
+    if (arcade.keys.has('ArrowRight') || arcade.keys.has('d')) arcade.player.x += arcade.player.speed;
+    if (arcade.keys.has(' ') || arcade.keys.has('Spacebar')) fireBullet();
+  }
+
+  arcade.player.x = Math.max(18, Math.min(w - arcade.player.w - 18, arcade.player.x));
+
+  arcade.bullets.forEach((bullet) => { bullet.y -= bullet.speed; });
+  arcade.bullets = arcade.bullets.filter((bullet) => bullet.y + bullet.h > 0);
+
+  let shouldDrop = false;
+  const alive = arcade.invaders.filter((invader) => invader.alive);
+  alive.forEach((invader) => {
+    invader.x += arcade.invaderDir * (0.45 + arcade.wave * 0.16);
+    if (invader.x < 28 || invader.x + invader.w > w - 28) shouldDrop = true;
+  });
+  if (shouldDrop) {
+    arcade.invaderDir *= -1;
+    alive.forEach((invader) => { invader.y += 14; });
+  }
+
+  arcade.bullets.forEach((bullet) => {
+    arcade.invaders.forEach((invader) => {
+      if (!invader.alive) return;
+      const hit = bullet.x < invader.x + invader.w &&
+        bullet.x + bullet.w > invader.x &&
+        bullet.y < invader.y + invader.h &&
+        bullet.y + bullet.h > invader.y;
+      if (hit) {
+        invader.alive = false;
+        bullet.y = -100;
+        arcade.score += 10;
+      }
+    });
+  });
+
+  const remaining = arcade.invaders.some((invader) => invader.alive);
+  if (!remaining) {
+    arcade.wave += 1;
+    arcade.status = `Wave ${arcade.wave}`;
+    resetInvaders();
+  }
+
+  const breached = arcade.invaders.some((invader) => invader.alive && invader.y + invader.h > arcade.player.y - 12);
+  if (breached) {
+    arcade.status = 'Renewal risk! Resetting...';
+    arcade.score = Math.max(0, arcade.score - 50);
+    arcade.wave = 1;
+    arcade.bullets = [];
+    resetInvaders();
+  }
+
+  drawInvaders(ctx);
+  drawPlayer(ctx);
+  drawBullets(ctx);
+  updateArcadeHud();
+  requestAnimationFrame(arcadeLoop);
+}
+
+function drawStars(ctx, w, h) {
+  ctx.fillStyle = '#050613';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(69, 247, 255, 0.12)';
+  ctx.lineWidth = 1;
+  for (let y = 30; y < h; y += 42) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y + 14);
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.72)';
+  for (let i = 0; i < 48; i += 1) {
+    const x = (i * 139) % w;
+    const y = (i * 71) % Math.max(1, h - 80);
+    ctx.fillRect(x, y, 2, 2);
+  }
+}
+
+function drawInvaders(ctx) {
+  arcade.invaders.forEach((invader) => {
+    if (!invader.alive) return;
+    ctx.fillStyle = invader.phase ? '#ff4fd8' : '#45f7ff';
+    ctx.fillRect(invader.x, invader.y + 8, invader.w, invader.h - 8);
+    ctx.fillRect(invader.x + 6, invader.y, invader.w - 12, 8);
+    ctx.fillStyle = '#050613';
+    ctx.fillRect(invader.x + 8, invader.y + 12, 5, 5);
+    ctx.fillRect(invader.x + invader.w - 13, invader.y + 12, 5, 5);
+  });
+}
+
+function drawPlayer(ctx) {
+  const p = arcade.player;
+  ctx.fillStyle = '#8dffb5';
+  ctx.fillRect(p.x, p.y, p.w, p.h);
+  ctx.fillRect(p.x + p.w / 2 - 6, p.y - 12, 12, 14);
+  ctx.fillStyle = '#45f7ff';
+  ctx.fillRect(p.x + 4, p.y + p.h, p.w - 8, 4);
+}
+
+function drawBullets(ctx) {
+  ctx.fillStyle = '#ffea7a';
+  arcade.bullets.forEach((bullet) => {
+    ctx.fillRect(bullet.x, bullet.y, bullet.w, bullet.h);
+  });
+}
+
+window.addEventListener('keydown', (event) => {
+  if (!arcade.canvas) return;
+  if (['ArrowLeft', 'ArrowRight', ' ', 'Spacebar', 'a', 'd'].includes(event.key)) {
+    arcade.keys.add(event.key);
+    if (event.key === ' ' || event.key === 'Spacebar') event.preventDefault();
+    if (!document.body.classList.contains('light-mode')) startInvaders();
+  }
+});
+
+window.addEventListener('keyup', (event) => {
+  arcade.keys.delete(event.key);
+});
+
+document.querySelectorAll('[data-arcade]').forEach((button) => {
+  const action = button.dataset.arcade;
+  const start = () => {
+    if (!document.body.classList.contains('light-mode')) startInvaders();
+    if (action === 'left') arcade.keys.add('ArrowLeft');
+    if (action === 'right') arcade.keys.add('ArrowRight');
+    if (action === 'fire') fireBullet();
+  };
+  const stop = () => {
+    if (action === 'left') arcade.keys.delete('ArrowLeft');
+    if (action === 'right') arcade.keys.delete('ArrowRight');
+  };
+  button.addEventListener('pointerdown', start);
+  button.addEventListener('pointerup', stop);
+  button.addEventListener('pointerleave', stop);
+});
+
+if (!document.body.classList.contains('light-mode')) startInvaders();
